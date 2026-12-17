@@ -56,3 +56,22 @@ export const normalizeYouTubeEmbedUrl = (url, { autoPlay = false } = {}) => {
   if (autoPlay) params.set('autoplay', '1');
   return `https://www.youtube.com/embed/${id}?${params.toString()}`;
 };
+
+export const hasValidTrailerUrl = (url) =>
+  Boolean(isDirectVideoUrl(url) || getYouTubeVideoId(url));
+
+export const getMediaAvailability = (item, mediaType = 'movie') => {
+  if (!item) {
+    return { hasFullMovie: false, hasOfficialTrailer: false, status: 'unavailable' };
+  }
+
+  const hasFullMovie =
+    mediaType === 'series'
+      ? Array.isArray(item.episodes) && item.episodes.some((ep) => isDirectVideoUrl(ep?.videoUrl))
+      : isDirectVideoUrl(item.videoUrl);
+
+  const hasOfficialTrailer = hasValidTrailerUrl(item.trailerUrl);
+  const status = hasFullMovie ? 'full' : hasOfficialTrailer ? 'trailer' : 'unavailable';
+
+  return { hasFullMovie, hasOfficialTrailer, status };
+};

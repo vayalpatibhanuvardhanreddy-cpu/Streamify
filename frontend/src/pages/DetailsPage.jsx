@@ -35,7 +35,7 @@ import {
   formatPlaybackTime,
   formatRemainingTime,
 } from '../utils/formatters';
-import { isDirectVideoUrl, normalizeYouTubeEmbedUrl } from '../utils/mediaUrls';
+import { isDirectVideoUrl, normalizeYouTubeEmbedUrl, hasValidTrailerUrl } from '../utils/mediaUrls';
 
 const DetailsPage = ({ forcedType }) => {
   const { type: routeType, id } = useParams();
@@ -142,6 +142,7 @@ const DetailsPage = ({ forcedType }) => {
     mediaType === 'series' ? activeEpisode?.videoUrl || '' : item?.videoUrl || '';
 
   const hasPlayableFullStream = isDirectVideoUrl(activeVideoUrl);
+  const hasPlayableTrailer = hasValidTrailerUrl(item?.trailerUrl);
   const hasResumeTimestamp =
     Boolean(savedHistory?.currentTimeSeconds > 0) &&
     Number(savedHistory?.progressPercent || 0) < 98;
@@ -365,7 +366,7 @@ const DetailsPage = ({ forcedType }) => {
                         ? 'Watch Episode'
                         : 'Watch Full Movie'}
                   </button>
-                ) : item.trailerUrl ? (
+                ) : hasPlayableTrailer ? (
                   <button
                     type="button"
                     onClick={handleOpenTrailer}
@@ -375,17 +376,15 @@ const DetailsPage = ({ forcedType }) => {
                     Watch Official Trailer
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={handleWatchNow}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-stream-card hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-stream-border text-zinc-900 dark:text-white font-semibold text-sm transition"
+                  <span
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-zinc-200/80 dark:bg-zinc-800/80 border border-stream-border text-zinc-600 dark:text-zinc-400 font-semibold text-sm cursor-not-allowed"
                   >
-                    <Play className="w-4 h-4" />
-                    Stream Info
-                  </button>
+                    <Video className="w-4 h-4" />
+                    Playback Not Available
+                  </span>
                 )}
 
-                {hasPlayableFullStream && item.trailerUrl && (
+                {hasPlayableFullStream && hasPlayableTrailer && (
                   <button
                     type="button"
                     onClick={handleOpenTrailer}
@@ -425,18 +424,29 @@ const DetailsPage = ({ forcedType }) => {
                 )}
               </div>
 
-              {/* Legal source & saved progress metadata */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                {item.isPublicDomain && hasPlayableFullStream && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-xs font-medium text-sky-700 dark:text-sky-300">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    {item.sourceAttribution || 'Verified Public Domain / Free Legal Stream'}
+              {/* Availability status, legal attribution & saved progress */}
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                {hasPlayableFullStream ? (
+                  <>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                      <Film className="w-3.5 h-3.5" />
+                      {mediaType === 'series' ? 'Full Episode Stream' : 'Full Movie'}
+                    </span>
+                    {item.isPublicDomain && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-xs font-medium text-sky-700 dark:text-sky-300">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        {item.sourceAttribution || 'Verified Public Domain / Free Legal Stream'}
+                      </span>
+                    )}
+                  </>
+                ) : hasPlayableTrailer ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                    <Video className="w-3.5 h-3.5" />
+                    Official Trailer
                   </span>
-                )}
-
-                {!hasPlayableFullStream && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900/10 dark:bg-white/10 border border-zinc-300 dark:border-white/10 text-xs text-zinc-700 dark:text-zinc-300">
-                    Trailer Only — Commercial Title
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-500/15 border border-zinc-500/30 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                    Not Available — No full stream or official trailer
                   </span>
                 )}
 
@@ -471,7 +481,7 @@ const DetailsPage = ({ forcedType }) => {
         <section className="space-y-4">
           <h2 className="text-xl font-bold text-zinc-900 dark:text-white flex items-center gap-2">
             <Video className="w-5 h-5 text-stream-accent" />
-            Official Trailer Preview
+            {hasPlayableTrailer ? 'Official Trailer Preview' : 'Trailer Not Available'}
           </h2>
           <div className="rounded-2xl overflow-hidden border border-stream-border bg-black aspect-video max-w-4xl">
             {isDirectVideoUrl(item.trailerUrl) ? (
@@ -490,9 +500,16 @@ const DetailsPage = ({ forcedType }) => {
                 allowFullScreen
               />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center text-zinc-400 p-6">
-                <Video className="w-10 h-10 mb-2 text-zinc-500" />
-                <p className="text-sm">Official trailer not configured for this title.</p>
+              <div className="w-full h-full flex flex-col items-center justify-center text-zinc-400 p-6 text-center space-y-1.5">
+                <Video className="w-10 h-10 mb-1 text-zinc-500" />
+                <p className="text-sm font-semibold text-zinc-200">
+                  {hasPlayableFullStream ? 'Official Trailer Not Available' : 'Not Available'}
+                </p>
+                <p className="text-xs text-zinc-400 max-w-md">
+                  {hasPlayableFullStream
+                    ? 'No separate trailer is available, but you can watch the full stream above.'
+                    : 'No official trailer or full stream is currently available for this title.'}
+                </p>
               </div>
             )}
           </div>

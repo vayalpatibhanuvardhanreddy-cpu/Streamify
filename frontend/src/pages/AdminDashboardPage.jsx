@@ -21,7 +21,7 @@ import { getApiErrorMessage } from '../services/api';
 import { formatCurrencyINR, formatDate } from '../utils/formatters';
 import { ErrorBanner, LoadingSpinner } from '../components/StateFeedback';
 
-import { isDirectVideoUrl, getYouTubeVideoId } from '../utils/mediaUrls';
+import { isDirectVideoUrl, getYouTubeVideoId, getMediaAvailability } from '../utils/mediaUrls';
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart3 },
@@ -531,48 +531,55 @@ const AdminDashboardPage = () => {
                 <Film className="w-4 h-4 text-stream-accent" /> Movies ({movies.length})
               </h2>
               <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
-                {movies.map((m) => (
-                  <div
-                    key={m._id}
-                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-stream-surface border border-stream-border"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="text-sm font-semibold text-zinc-900 dark:text-white truncate">{m.title}</p>
-                        {m.videoUrl ? (
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold">
-                            Full Stream
-                          </span>
-                        ) : m.trailerUrl ? (
-                          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-semibold">
-                            Trailer Only
-                          </span>
-                        ) : null}
+                {movies.map((m) => {
+                  const { status } = getMediaAvailability(m, 'movie');
+                  return (
+                    <div
+                      key={m._id}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-stream-surface border border-stream-border"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="text-sm font-semibold text-zinc-900 dark:text-white truncate">{m.title}</p>
+                          {status === 'full' ? (
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold">
+                              Full Movie
+                            </span>
+                          ) : status === 'trailer' ? (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-semibold">
+                              Official Trailer
+                            </span>
+                          ) : (
+                            <span className="px-1.5 py-0.5 rounded bg-zinc-500/15 text-zinc-600 dark:text-zinc-400 text-[10px] font-semibold">
+                              Not Available
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                          {m.releaseYear} • ★ {m.rating} • {(m.genres || []).join(', ')}
+                        </p>
                       </div>
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                        {m.releaseYear} • ★ {m.rating} • {(m.genres || []).join(', ')}
-                      </p>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openEditMedia(m, 'movie')}
+                          className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800"
+                          title="Edit Movie"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMedia(m._id, 'movie')}
+                          className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-500/10"
+                          title="Delete Movie"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => openEditMedia(m, 'movie')}
-                        className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800"
-                        title="Edit Movie"
-                      >
-                        <Edit3 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteMedia(m._id, 'movie')}
-                        className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-500/10"
-                        title="Delete Movie"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -581,48 +588,55 @@ const AdminDashboardPage = () => {
                 <Tv className="w-4 h-4 text-stream-accent" /> Series ({seriesList.length})
               </h2>
               <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
-                {seriesList.map((s) => (
-                  <div
-                    key={s._id}
-                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-stream-surface border border-stream-border"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="text-sm font-semibold text-zinc-900 dark:text-white truncate">{s.title}</p>
-                        {(s.episodes || []).some((ep) => ep.videoUrl) ? (
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold">
-                            Episode Stream
-                          </span>
-                        ) : s.trailerUrl ? (
-                          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-semibold">
-                            Trailer Only
-                          </span>
-                        ) : null}
+                {seriesList.map((s) => {
+                  const { status } = getMediaAvailability(s, 'series');
+                  return (
+                    <div
+                      key={s._id}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-stream-surface border border-stream-border"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="text-sm font-semibold text-zinc-900 dark:text-white truncate">{s.title}</p>
+                          {status === 'full' ? (
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold">
+                              Full Episodes
+                            </span>
+                          ) : status === 'trailer' ? (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-semibold">
+                              Official Trailer
+                            </span>
+                          ) : (
+                            <span className="px-1.5 py-0.5 rounded bg-zinc-500/15 text-zinc-600 dark:text-zinc-400 text-[10px] font-semibold">
+                              Not Available
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                          {s.releaseYear} • {s.seasonsCount}S / {s.episodesCount}E • ★ {s.rating}
+                        </p>
                       </div>
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                        {s.releaseYear} • {s.seasonsCount}S / {s.episodesCount}E • ★ {s.rating}
-                      </p>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openEditMedia(s, 'series')}
+                          className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800"
+                          title="Edit Series"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMedia(s._id, 'series')}
+                          className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-500/10"
+                          title="Delete Series"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => openEditMedia(s, 'series')}
-                        className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800"
-                        title="Edit Series"
-                      >
-                        <Edit3 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteMedia(s._id, 'series')}
-                        className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-500/10"
-                        title="Delete Series"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bookmark, BookmarkCheck, Play, Star, Tv, Film } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { getMediaAvailability } from '../utils/mediaUrls';
 import MediaImage from './MediaImage';
 
 const MediaCard = ({
@@ -19,6 +20,23 @@ const MediaCard = ({
 
   const saved = isInWatchlist(item._id);
   const detailPath = to || `/details/${mediaType}/${item._id}`;
+  const { status: availabilityStatus } = getMediaAvailability(item, mediaType);
+
+  const availabilityBadge =
+    availabilityStatus === 'full'
+      ? {
+          label: mediaType === 'series' ? 'Full Episodes' : 'Full Movie',
+          classes: 'bg-emerald-600/90 text-white border-emerald-400/40',
+        }
+      : availabilityStatus === 'trailer'
+        ? {
+            label: 'Official Trailer',
+            classes: 'bg-amber-500/90 text-zinc-950 border-amber-300/50',
+          }
+        : {
+            label: 'Not Available',
+            classes: 'bg-zinc-900/80 text-zinc-300 border-white/15',
+          };
 
   const handleWatchlist = async (e) => {
     e.preventDefault();
@@ -85,6 +103,12 @@ const MediaCard = ({
         >
           {saved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
         </button>
+
+        <span
+          className={`absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md backdrop-blur-sm text-[10px] font-semibold border ${availabilityBadge.classes}`}
+        >
+          {availabilityBadge.label}
+        </span>
 
         {typeof progressPercent === 'number' && (
           <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-zinc-800/90">

@@ -38,23 +38,41 @@ const VideoModal = ({
   const directTrailer = isDirectVideoUrl(trailerUrl);
   const youtubeTrailerEmbed = normalizeYouTubeEmbedUrl(trailerUrl, { autoPlay });
   const hasTrailer = Boolean(directTrailer || youtubeTrailerEmbed);
+  const hasAnyMedia = hasFullStream || hasTrailer;
 
-  const displaySubtitle = isWatchMode
-    ? episodeLabel || 'Full Movie'
-    : 'Official Trailer';
+  const badgeLabel = isWatchMode
+    ? hasFullStream
+      ? episodeLabel
+        ? `Full Episode (${episodeLabel})`
+        : 'Full Movie'
+      : hasTrailer
+        ? 'Stream Not Available'
+        : 'Not Available'
+    : hasTrailer
+      ? 'Official Trailer'
+      : hasFullStream
+        ? 'Trailer Not Available'
+        : 'Not Available';
+
+  const badgeClass =
+    isWatchMode && hasFullStream
+      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+      : !isWatchMode && hasTrailer
+        ? 'bg-amber-500/15 border-amber-500/35 text-amber-700 dark:text-amber-300'
+        : 'bg-zinc-500/15 border-zinc-500/35 text-zinc-700 dark:text-zinc-300';
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
-      aria-label={`${title} — ${displaySubtitle}`}
+      aria-label={`${title} — ${badgeLabel}`}
     >
       <div className="relative w-full max-w-5xl rounded-2xl bg-stream-card border border-stream-border overflow-hidden shadow-2xl">
         {/* Modal Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-stream-border">
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-            {isWatchMode ? (
+            {isWatchMode && hasFullStream ? (
               <Film className="w-5 h-5 text-stream-accent shrink-0" />
             ) : (
               <Video className="w-5 h-5 text-stream-accent shrink-0" />
@@ -65,16 +83,12 @@ const VideoModal = ({
             </h3>
 
             <span
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                isWatchMode
-                  ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-amber-500/15 border-amber-500/35 text-amber-700 dark:text-amber-300'
-              }`}
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}`}
             >
-              {isWatchMode ? (episodeLabel ? `Full Episode (${episodeLabel})` : 'Full Movie') : 'Official Trailer'}
+              {badgeLabel}
             </span>
 
-            {isWatchMode && isPublicDomain && (
+            {isWatchMode && hasFullStream && isPublicDomain && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-[11px] font-medium text-sky-700 dark:text-sky-300">
                 <ShieldCheck className="w-3 h-3" />
                 Verified Free Legal Stream
@@ -130,11 +144,14 @@ const VideoModal = ({
               <div className="text-center p-8 max-w-lg space-y-3">
                 <Film className="w-12 h-12 text-stream-accent mx-auto" />
                 <h4 className="text-zinc-100 font-semibold text-base">
-                  Full-Length Stream Not Available for This Title
+                  {hasAnyMedia
+                    ? 'Full Movie Stream Not Available'
+                    : 'Not Available'}
                 </h4>
                 <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-                  Streamify only streams full movies with verified public-domain or open-license
-                  rights. Commercial copyrighted titles are limited to official trailers.
+                  {hasAnyMedia
+                    ? 'Streamify only streams full movies with verified public-domain or open-license rights. Only the official trailer is available for this title.'
+                    : 'Neither a full-length stream nor an official trailer is currently available for this title.'}
                 </p>
                 {hasTrailer && onSwitchMode && (
                   <button
@@ -165,17 +182,32 @@ const VideoModal = ({
               allowFullScreen
             />
           ) : (
-            <div className="text-center p-8 space-y-2">
+            <div className="text-center p-8 max-w-lg space-y-3">
               <Video className="w-11 h-11 text-zinc-500 mx-auto" />
-              <p className="text-zinc-200 font-medium text-sm">
-                Official trailer not configured for this title yet.
+              <h4 className="text-zinc-100 font-semibold text-base">
+                {hasFullStream ? 'Official Trailer Not Available' : 'Not Available'}
+              </h4>
+              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+                {hasFullStream
+                  ? 'No official trailer is available, but a verified full-length stream is ready to watch.'
+                  : 'Neither a full-length stream nor an official trailer is currently available for this title.'}
               </p>
+              {hasFullStream && onSwitchMode && (
+                <button
+                  type="button"
+                  onClick={() => onSwitchMode('watch')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-stream-accent hover:bg-stream-accentHover text-white text-xs sm:text-sm font-semibold transition"
+                >
+                  <Film className="w-4 h-4" />
+                  Watch Full Movie Instead
+                </button>
+              )}
             </div>
           )}
         </div>
 
         {/* Attribution / Legal Footer */}
-        {(sourceAttribution || (!isWatchMode && hasTrailer)) && (
+        {((isWatchMode && hasFullStream && sourceAttribution) || (!isWatchMode && hasTrailer)) && (
           <div className="px-4 sm:px-5 py-2.5 border-t border-stream-border bg-stream-surface flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600 dark:text-zinc-400">
             <span>
               {isWatchMode && sourceAttribution

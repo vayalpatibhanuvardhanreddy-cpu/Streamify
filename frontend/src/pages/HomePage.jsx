@@ -22,6 +22,7 @@ import MediaImage from '../components/MediaImage';
 import VideoModal from '../components/VideoModal';
 import { CardGridSkeleton, ErrorBanner } from '../components/StateFeedback';
 import { formatDuration, formatRemainingTime } from '../utils/formatters';
+import { hasValidTrailerUrl } from '../utils/mediaUrls';
 
 const QUICK_GENRES = ['Sci-Fi', 'Action', 'Drama', 'Thriller', 'Adventure', 'Animation', 'Comedy'];
 
@@ -194,7 +195,7 @@ const HomePage = () => {
                   Watch & Details
                 </Link>
 
-                {featuredMovie.trailerUrl && (
+                {hasValidTrailerUrl(featuredMovie.trailerUrl) && (
                   <button
                     type="button"
                     onClick={() => setTrailerOpen(true)}
