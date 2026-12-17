@@ -52,20 +52,20 @@ const LoginPage = () => {
           <div className="w-11 h-11 rounded-xl bg-stream-accent flex items-center justify-center mx-auto shadow-lg shadow-red-900/40">
             <Film className="w-5 h-5 text-white" />
           </div>
-          <h1 className="text-2xl font-extrabold text-white">Welcome back</h1>
-          <p className="text-sm text-zinc-400">Sign in to access your watchlist, profiles, and history.</p>
+          <h1 className="text-2xl font-extrabold text-zinc-900 dark:text-white">Welcome back</h1>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Sign in to access your watchlist, profiles, and history.</p>
         </div>
 
         {error && (
-          <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 flex items-start gap-2.5 text-sm text-red-300">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
+          <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 flex items-start gap-2.5 text-sm text-red-700 dark:text-red-300">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-500 dark:text-red-400" />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">Email Address</label>
+            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">Email Address</label>
             <div className="relative">
               <Mail className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -74,13 +74,13 @@ const LoginPage = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stream-surface border border-stream-border text-sm text-white focus:outline-none focus:border-stream-accent"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stream-surface border border-stream-border text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-stream-accent"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">Password</label>
+            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">Password</label>
             <div className="relative">
               <KeyRound className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -90,7 +90,7 @@ const LoginPage = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stream-surface border border-stream-border text-sm text-white focus:outline-none focus:border-stream-accent"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stream-surface border border-stream-border text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-stream-accent"
               />
             </div>
           </div>
@@ -107,28 +107,28 @@ const LoginPage = () => {
 
         {/* Demo Quick Fill (only helpful when seeded) */}
         <div className="rounded-xl bg-stream-surface border border-stream-border p-3.5 space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
             Seeded Demo Accounts
           </p>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => fillDemoCredentials('user')}
-              className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 transition"
+              className="px-3 py-1.5 rounded-lg bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs text-zinc-800 dark:text-zinc-200 transition"
             >
               Demo User
             </button>
             <button
               type="button"
               onClick={() => fillDemoCredentials('admin')}
-              className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-emerald-300 transition"
+              className="px-3 py-1.5 rounded-lg bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs text-emerald-700 dark:text-emerald-300 transition"
             >
               Demo Admin
             </button>
           </div>
         </div>
 
-        <p className="text-center text-sm text-zinc-400">
+        <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
           New to Streamify?{' '}
           <Link to="/register" className="text-stream-accent hover:underline font-medium">
             Create an account

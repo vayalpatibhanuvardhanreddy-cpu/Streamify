@@ -30,11 +30,11 @@ const WatchlistPage = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-white flex items-center gap-2.5">
+          <h1 className="text-3xl font-extrabold text-zinc-900 dark:text-white flex items-center gap-2.5">
             <Bookmark className="w-7 h-7 text-stream-accent" />
             My Watchlist
           </h1>
-          <p className="text-sm text-zinc-400 mt-1">
+          <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
             Movies and series you have saved to watch later.
           </p>
         </div>
@@ -48,7 +48,7 @@ const WatchlistPage = () => {
               className={`px-3.5 py-1.5 rounded-full text-xs font-medium capitalize border transition ${
                 filterType === t
                   ? 'bg-stream-accent text-white border-stream-accent'
-                  : 'bg-stream-card text-zinc-300 border-stream-border hover:border-zinc-500'
+                  : 'bg-stream-card text-zinc-700 dark:text-zinc-300 border-stream-border hover:border-zinc-400 dark:hover:border-zinc-500'
               }`}
             >
               {t === 'all' ? 'All Saved' : t === 'movie' ? 'Movies' : 'Series'}
@@ -84,7 +84,7 @@ const WatchlistPage = () => {
                 <button
                   type="button"
                   onClick={() => handleRemove(entry._id)}
-                  className="w-full py-1.5 rounded-lg bg-stream-card border border-stream-border hover:border-red-500/50 text-xs text-zinc-400 hover:text-red-300 inline-flex items-center justify-center gap-1.5 transition"
+                  className="w-full py-1.5 rounded-lg bg-stream-card border border-stream-border hover:border-red-500/50 text-xs text-zinc-600 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-300 inline-flex items-center justify-center gap-1.5 transition"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Remove

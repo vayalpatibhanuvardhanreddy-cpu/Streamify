@@ -8,7 +8,7 @@ const BackgroundWatermark = () => (
     <div className="absolute bottom-0 right-0 w-[440px] max-w-[90vw] h-[440px] rounded-full bg-indigo-500/[0.035] blur-[130px]" />
 
     {/* Single responsive background watermark */}
-    <span className="font-black uppercase tracking-[0.22em] text-center whitespace-nowrap text-white/[0.04] text-3xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-[7.25rem] -rotate-12 px-4">
+    <span className="font-black uppercase tracking-[0.22em] text-center whitespace-nowrap text-zinc-900/[0.04] dark:text-white/[0.04] text-3xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-[7.25rem] -rotate-12 px-4">
       THE BEGINNERS
     </span>
   </div>

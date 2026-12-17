@@ -74,10 +74,10 @@ const CatalogBrowser = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-7 animate-fade-in-up">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white">{title}</h1>
-          <p className="text-sm text-zinc-400 mt-1">{subtitle}</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">{title}</h1>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">{subtitle}</p>
         </div>
-        <span className="text-xs font-medium text-zinc-400 bg-stream-card border border-stream-border px-3 py-1.5 rounded-full self-start">
+        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 bg-stream-card border border-stream-border px-3 py-1.5 rounded-full self-start">
           {items.length} {items.length === 1 ? 'title' : 'titles'} found
         </span>
       </div>
@@ -91,7 +91,7 @@ const CatalogBrowser = ({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={`Search ${mediaType === 'series' ? 'TV series' : 'movies'} by title or keyword...`}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stream-card border border-stream-border text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-stream-accent"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stream-card border border-stream-border text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-stream-accent"
           />
         </div>
 
@@ -100,7 +100,7 @@ const CatalogBrowser = ({
           <select
             value={genre}
             onChange={(e) => setGenre(e.target.value)}
-            className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-stream-card border border-stream-border text-sm text-zinc-100 focus:outline-none focus:border-stream-accent"
+            className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-stream-card border border-stream-border text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-stream-accent"
           >
             <option value="all">All Genres</option>
             {genres.map((g) => (
@@ -115,7 +115,7 @@ const CatalogBrowser = ({
           <select
             value={year}
             onChange={(e) => setYear(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl bg-stream-card border border-stream-border text-sm text-zinc-100 focus:outline-none focus:border-stream-accent"
+            className="w-full px-3 py-2.5 rounded-xl bg-stream-card border border-stream-border text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-stream-accent"
           >
             <option value="all">All Release Years</option>
             {years.map((y) => (
@@ -132,7 +132,7 @@ const CatalogBrowser = ({
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value)}
-              className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-stream-card border border-stream-border text-sm text-zinc-100 focus:outline-none focus:border-stream-accent"
+              className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-stream-card border border-stream-border text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-stream-accent"
             >
               <option value="newest">Newest First</option>
               <option value="rating">Top Rated</option>
@@ -145,7 +145,7 @@ const CatalogBrowser = ({
               type="button"
               onClick={resetFilters}
               title="Reset Filters"
-              className="px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition flex items-center justify-center"
+              className="px-3 rounded-xl bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 transition flex items-center justify-center"
             >
               <X className="w-4 h-4" />
             </button>
@@ -162,7 +162,7 @@ const CatalogBrowser = ({
             className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition ${
               genre === 'all'
                 ? 'bg-stream-accent text-white border-stream-accent'
-                : 'bg-stream-card text-zinc-300 border-stream-border hover:border-zinc-500'
+                : 'bg-stream-card text-zinc-700 dark:text-zinc-300 border-stream-border hover:border-zinc-400 dark:hover:border-zinc-500'
             }`}
           >
             All
@@ -175,7 +175,7 @@ const CatalogBrowser = ({
               className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition ${
                 genre === g
                   ? 'bg-stream-accent text-white border-stream-accent'
-                  : 'bg-stream-card text-zinc-300 border-stream-border hover:border-zinc-500'
+                  : 'bg-stream-card text-zinc-700 dark:text-zinc-300 border-stream-border hover:border-zinc-400 dark:hover:border-zinc-500'
               }`}
             >
               {g}

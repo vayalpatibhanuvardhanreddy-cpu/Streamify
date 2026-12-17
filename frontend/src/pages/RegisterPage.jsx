@@ -56,20 +56,20 @@ const RegisterPage = () => {
           <div className="w-11 h-11 rounded-xl bg-stream-accent flex items-center justify-center mx-auto shadow-lg shadow-red-900/40">
             <Film className="w-5 h-5 text-white" />
           </div>
-          <h1 className="text-2xl font-extrabold text-white">Create your account</h1>
-          <p className="text-sm text-zinc-400">Start discovering movies, series, and personalized profiles.</p>
+          <h1 className="text-2xl font-extrabold text-zinc-900 dark:text-white">Create your account</h1>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Start discovering movies, series, and personalized profiles.</p>
         </div>
 
         {error && (
-          <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 flex items-start gap-2.5 text-sm text-red-300">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
+          <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 flex items-start gap-2.5 text-sm text-red-700 dark:text-red-300">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-500 dark:text-red-400" />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">Full Name</label>
+            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">Full Name</label>
             <div className="relative">
               <User className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -78,13 +78,13 @@ const RegisterPage = () => {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Alex Rivera"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stream-surface border border-stream-border text-sm text-white focus:outline-none focus:border-stream-accent"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stream-surface border border-stream-border text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-stream-accent"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">Email Address</label>
+            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">Email Address</label>
             <div className="relative">
               <Mail className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -93,13 +93,13 @@ const RegisterPage = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="alex@example.com"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stream-surface border border-stream-border text-sm text-white focus:outline-none focus:border-stream-accent"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stream-surface border border-stream-border text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-stream-accent"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">Password</label>
+            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">Password</label>
             <div className="relative">
               <KeyRound className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -109,13 +109,13 @@ const RegisterPage = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 6 characters"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stream-surface border border-stream-border text-sm text-white focus:outline-none focus:border-stream-accent"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stream-surface border border-stream-border text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-stream-accent"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">Confirm Password</label>
+            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">Confirm Password</label>
             <div className="relative">
               <KeyRound className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -124,7 +124,7 @@ const RegisterPage = () => {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter password"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stream-surface border border-stream-border text-sm text-white focus:outline-none focus:border-stream-accent"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stream-surface border border-stream-border text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-stream-accent"
               />
             </div>
           </div>
@@ -139,7 +139,7 @@ const RegisterPage = () => {
           </button>
         </form>
 
-        <p className="text-center text-sm text-zinc-400">
+        <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
           Already have an account?{' '}
           <Link to="/login" className="text-stream-accent hover:underline font-medium">
             Sign in

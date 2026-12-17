@@ -1,5 +1,6 @@
 const Series = require('../models/Series');
 const { buildMediaFilter, buildMediaSort } = require('../utils/mediaQuery');
+const { validateMediaSourcePayload } = require('../utils/mediaSourceValidator');
 
 // @desc    Get all series with optional search, genre, year, sort
 // @route   GET /api/series
@@ -62,6 +63,14 @@ const getSeriesById = async (req, res, next) => {
 // @access  Private/Admin
 const createSeries = async (req, res, next) => {
   try {
+    const validationError = validateMediaSourcePayload(req.body, null, { isSeries: true });
+    if (validationError) {
+      return res.status(400).json({
+        success: false,
+        message: validationError,
+      });
+    }
+
     const series = await Series.create(req.body);
     res.status(201).json({
       success: true,
@@ -78,17 +87,26 @@ const createSeries = async (req, res, next) => {
 // @access  Private/Admin
 const updateSeries = async (req, res, next) => {
   try {
-    const series = await Series.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
-
-    if (!series) {
+    const existing = await Series.findById(req.params.id);
+    if (!existing) {
       return res.status(404).json({
         success: false,
         message: 'Series not found',
       });
     }
+
+    const validationError = validateMediaSourcePayload(req.body, existing, { isSeries: true });
+    if (validationError) {
+      return res.status(400).json({
+        success: false,
+        message: validationError,
+      });
+    }
+
+    const series = await Series.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true,
+    });
 
     res.status(200).json({
       success: true,

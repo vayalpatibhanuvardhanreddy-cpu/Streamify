@@ -6,11 +6,29 @@
     <meta name="description" content="Streamify — Discover movies, binge series, manage profiles, and explore subscription plans." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Streamify — Movie & Series Discovery Platform</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('streamify_theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          var root = document.documentElement;
+          if (theme === 'dark') {
+            root.classList.add('dark');
+            root.classList.remove('light');
+            root.style.colorScheme = 'dark';
+          } else {
+            root.classList.remove('dark');
+            root.classList.add('light');
+            root.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   </head>
-  <body class="bg-stream-bg text-zinc-100 antialiased selection:bg-stream-accent selection:text-white">
+  <body class="bg-stream-bg text-zinc-900 dark:text-zinc-100 antialiased selection:bg-stream-accent selection:text-white transition-colors duration-200">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

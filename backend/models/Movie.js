@@ -69,10 +69,21 @@ const movieSchema = new mongoose.Schema(
     trailerUrl: {
       type: String,
       default: '',
+      trim: true,
     },
     videoUrl: {
       type: String,
       default: '',
+      trim: true,
+    },
+    isPublicDomain: {
+      type: Boolean,
+      default: false,
+    },
+    sourceAttribution: {
+      type: String,
+      default: '',
+      trim: true,
     },
     isFeatured: {
       type: Boolean,

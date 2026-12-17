@@ -37,7 +37,9 @@ export const profileService = {
 };
 
 export const historyService = {
-  getAll: () => api.get('/history').then((res) => res.data),
+  getAll: (params = {}) => api.get('/history', { params }).then((res) => res.data),
+  getItem: (mediaType, mediaId) =>
+    api.get(`/history/item/${mediaType}/${mediaId}`).then((res) => res.data),
   record: (payload) => api.post('/history', payload).then((res) => res.data),
   removeItem: (id) => api.delete(`/history/${id}`).then((res) => res.data),
   clearAll: () => api.delete('/history').then((res) => res.data),

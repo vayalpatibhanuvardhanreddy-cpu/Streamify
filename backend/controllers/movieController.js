@@ -1,5 +1,6 @@
 const Movie = require('../models/Movie');
 const { buildMediaFilter, buildMediaSort } = require('../utils/mediaQuery');
+const { validateMediaSourcePayload } = require('../utils/mediaSourceValidator');
 
 // @desc    Get all movies with optional search, genre, year, sort
 // @route   GET /api/movies
@@ -62,6 +63,14 @@ const getMovieById = async (req, res, next) => {
 // @access  Private/Admin
 const createMovie = async (req, res, next) => {
   try {
+    const validationError = validateMediaSourcePayload(req.body, null, { isSeries: false });
+    if (validationError) {
+      return res.status(400).json({
+        success: false,
+        message: validationError,
+      });
+    }
+
     const movie = await Movie.create(req.body);
     res.status(201).json({
       success: true,
@@ -78,17 +87,26 @@ const createMovie = async (req, res, next) => {
 // @access  Private/Admin
 const updateMovie = async (req, res, next) => {
   try {
-    const movie = await Movie.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
-
-    if (!movie) {
+    const existing = await Movie.findById(req.params.id);
+    if (!existing) {
       return res.status(404).json({
         success: false,
         message: 'Movie not found',
       });
     }
+
+    const validationError = validateMediaSourcePayload(req.body, existing, { isSeries: false });
+    if (validationError) {
+      return res.status(400).json({
+        success: false,
+        message: validationError,
+      });
+    }
+
+    const movie = await Movie.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true,
+    });
 
     res.status(200).json({
       success: true,

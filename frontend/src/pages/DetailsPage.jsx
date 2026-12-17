@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
   Bookmark,
@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Play,
   Send,
+  ShieldCheck,
   Star,
   Trash2,
   Tv,
@@ -26,25 +27,39 @@ import { useAuth } from '../context/AuthContext';
 import MediaImage from '../components/MediaImage';
 import MediaCard from '../components/MediaCard';
 import VideoModal from '../components/VideoModal';
+import Html5VideoPlayer from '../components/Html5VideoPlayer';
 import { LoadingSpinner, ErrorBanner } from '../components/StateFeedback';
-import { formatDate, formatDuration } from '../utils/formatters';
+import {
+  formatDate,
+  formatDuration,
+  formatPlaybackTime,
+  formatRemainingTime,
+} from '../utils/formatters';
+import { isDirectVideoUrl, normalizeYouTubeEmbedUrl } from '../utils/mediaUrls';
 
 const DetailsPage = ({ forcedType }) => {
   const { type: routeType, id } = useParams();
   const mediaType = forcedType || (routeType === 'series' ? 'series' : 'movie');
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const { user, activeProfile, isInWatchlist, toggleWatchlist } = useAuth();
 
   const [item, setItem] = useState(null);
   const [related, setRelated] = useState([]);
   const [reviews, setReviews] = useState([]);
+  const [savedHistory, setSavedHistory] = useState(null);
+  const [selectedEpisodeIdx, setSelectedEpisodeIdx] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState('trailer');
   const [watchNotice, setWatchNotice] = useState('');
+
+  const autoOpenedKeyRef = useRef('');
+  const viewIncrementedRef = useRef(false);
+  const lastSavedKeyRef = useRef('');
 
   const [rating, setRating] = useState(9);
   const [reviewTitle, setReviewTitle] = useState('');
@@ -57,24 +72,48 @@ const DetailsPage = ({ forcedType }) => {
     setError('');
     try {
       const fetcher = mediaType === 'series' ? seriesService.getById : movieService.getById;
-      const [detailRes, reviewRes] = await Promise.all([
+      const [detailRes, reviewRes, historyRes] = await Promise.all([
         fetcher(id),
         reviewService.getByMedia(id, mediaType),
+        user
+          ? historyService.getItem(mediaType, id).catch(() => ({ data: null }))
+          : Promise.resolve({ data: null }),
       ]);
       setItem(detailRes.data);
       setRelated(detailRes.related || []);
       setReviews(reviewRes.data || []);
+      setSavedHistory(historyRes?.data || null);
+      setSelectedEpisodeIdx(0);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Unable to load details for this title.'));
     } finally {
       setLoading(false);
     }
-  }, [id, mediaType]);
+  }, [id, mediaType, user]);
 
   useEffect(() => {
     loadDetails();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [loadDetails]);
+
+  useEffect(() => {
+    const autoplayParam = searchParams.get('autoplay');
+    if (loading || !item || autoplayParam !== 'watch') return;
+
+    const triggerKey = `${mediaType}-${item._id}-${autoplayParam}`;
+    if (autoOpenedKeyRef.current === triggerKey) return;
+    autoOpenedKeyRef.current = triggerKey;
+
+    viewIncrementedRef.current = false;
+    lastSavedKeyRef.current = '';
+    setModalMode('watch');
+    setModalOpen(true);
+
+    // Clean URL param so manual close / refresh doesn't unexpectedly re-trigger if cleared
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('autoplay');
+    setSearchParams(nextParams, { replace: true });
+  }, [loading, item, mediaType, searchParams, setSearchParams]);
 
   const saved = item ? isInWatchlist(item._id) : false;
 
@@ -90,34 +129,83 @@ const DetailsPage = ({ forcedType }) => {
     }
   };
 
-  const handleWatchNow = async () => {
+  const activeEpisode =
+    mediaType === 'series' && item?.episodes?.length > 0
+      ? item.episodes[selectedEpisodeIdx] || item.episodes[0]
+      : null;
+
+  const activeEpisodeLabel = activeEpisode
+    ? `S${activeEpisode.seasonNumber} • E${activeEpisode.episodeNumber}: ${activeEpisode.title}`
+    : '';
+
+  const activeVideoUrl =
+    mediaType === 'series' ? activeEpisode?.videoUrl || '' : item?.videoUrl || '';
+
+  const hasPlayableFullStream = isDirectVideoUrl(activeVideoUrl);
+  const hasResumeTimestamp =
+    Boolean(savedHistory?.currentTimeSeconds > 0) &&
+    Number(savedHistory?.progressPercent || 0) < 98;
+
+  const handleWatchNow = () => {
+    viewIncrementedRef.current = false;
+    lastSavedKeyRef.current = '';
     setModalMode('watch');
     setModalOpen(true);
-
-    if (user && item) {
-      try {
-        await historyService.record({
-          mediaType,
-          mediaId: item._id,
-          profileId: activeProfile?._id || null,
-          progressPercent: 45,
-          lastEpisode:
-            mediaType === 'series' && item.episodes?.[0]
-              ? `S${item.episodes[0].seasonNumber} • E${item.episodes[0].episodeNumber}: ${item.episodes[0].title}`
-              : '',
-        });
-        setWatchNotice('Added to your Viewing History!');
-        setTimeout(() => setWatchNotice(''), 3500);
-      } catch {
-        // non-blocking
-      }
-    }
   };
 
   const handleOpenTrailer = () => {
     setModalMode('trailer');
     setModalOpen(true);
   };
+
+  const handlePlaybackStart = useCallback(
+    async ({ currentTimeSeconds, durationSeconds }) => {
+      if (!user || !item || viewIncrementedRef.current) return;
+      viewIncrementedRef.current = true;
+      try {
+        const res = await historyService.record({
+          mediaType,
+          mediaId: item._id,
+          profileId: activeProfile?._id || null,
+          currentTimeSeconds,
+          durationSeconds,
+          lastEpisode: activeEpisodeLabel,
+          incrementView: true,
+        });
+        if (res?.data) setSavedHistory(res.data);
+        setWatchNotice('Playback synced to Viewing History');
+        setTimeout(() => setWatchNotice(''), 3000);
+      } catch {
+        // non-blocking
+      }
+    },
+    [user, item, mediaType, activeProfile, activeEpisodeLabel]
+  );
+
+  const handleProgressSave = useCallback(
+    async ({ currentTimeSeconds, durationSeconds, reason }) => {
+      if (!user || !item) return;
+      const dedupeKey = `${currentTimeSeconds}:${durationSeconds}:${reason}`;
+      if (lastSavedKeyRef.current === dedupeKey) return;
+      lastSavedKeyRef.current = dedupeKey;
+
+      try {
+        const res = await historyService.record({
+          mediaType,
+          mediaId: item._id,
+          profileId: activeProfile?._id || null,
+          currentTimeSeconds,
+          durationSeconds,
+          lastEpisode: activeEpisodeLabel,
+          incrementView: false,
+        });
+        if (res?.data) setSavedHistory(res.data);
+      } catch {
+        // non-blocking
+      }
+    },
+    [user, item, mediaType, activeProfile, activeEpisodeLabel]
+  );
 
   const handleSubmitReview = async (e) => {
     e.preventDefault();
@@ -174,13 +262,13 @@ const DetailsPage = ({ forcedType }) => {
           fallbackTitle={item.title}
           className="absolute inset-0 w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-stream-bg via-stream-bg/85 to-stream-bg/40" />
-        <div className="absolute inset-0 bg-gradient-to-t from-stream-bg via-transparent to-black/50" />
+        <div className="absolute inset-0 bg-gradient-to-r from-stream-bg via-stream-bg/90 to-stream-bg/50" />
+        <div className="absolute inset-0 bg-gradient-to-t from-stream-bg via-transparent to-black/20 dark:to-black/50" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
           <Link
             to={mediaType === 'series' ? '/series' : '/movies'}
-            className="inline-flex items-center gap-2 text-xs font-medium text-zinc-300 hover:text-white mb-6 bg-black/50 px-3 py-1.5 rounded-full border border-white/10"
+            className="inline-flex items-center gap-2 text-xs font-medium text-zinc-800 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white mb-6 bg-white/80 dark:bg-black/50 px-3 py-1.5 rounded-full border border-zinc-300 dark:border-white/10"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to {mediaType === 'series' ? 'Series' : 'Movies'}
@@ -188,7 +276,7 @@ const DetailsPage = ({ forcedType }) => {
 
           <div className="flex flex-col md:flex-row gap-8 items-start">
             {/* Poster */}
-            <div className="w-44 sm:w-56 shrink-0 rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-zinc-900">
+            <div className="w-44 sm:w-56 shrink-0 rounded-2xl overflow-hidden border border-stream-border shadow-2xl bg-zinc-200 dark:bg-zinc-900">
               <MediaImage
                 src={item.posterUrl}
                 alt={item.title}
@@ -200,33 +288,33 @@ const DetailsPage = ({ forcedType }) => {
             {/* Metadata & Actions */}
             <div className="flex-1 space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-stream-accent/20 border border-stream-accent/40 text-xs font-semibold text-red-300">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-stream-accent/15 dark:bg-stream-accent/20 border border-stream-accent/40 text-xs font-semibold text-red-700 dark:text-red-300">
                   {mediaType === 'series' ? <Tv className="w-3.5 h-3.5" /> : <Film className="w-3.5 h-3.5" />}
                   {mediaType === 'series' ? 'TV Series' : 'Feature Film'}
                 </span>
-                <span className="px-2.5 py-1 rounded-md bg-white/10 text-xs font-medium text-zinc-200">
+                <span className="px-2.5 py-1 rounded-md bg-zinc-900/10 dark:bg-white/10 text-xs font-medium text-zinc-800 dark:text-zinc-200">
                   {item.maturityRating || 'PG-13'}
                 </span>
-                <span className="px-2.5 py-1 rounded-md bg-white/10 text-xs font-medium text-zinc-200">
+                <span className="px-2.5 py-1 rounded-md bg-zinc-900/10 dark:bg-white/10 text-xs font-medium text-zinc-800 dark:text-zinc-200">
                   {item.language || 'English'}
                 </span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+              <h1 className="text-3xl sm:text-5xl font-extrabold text-zinc-900 dark:text-white tracking-tight">
                 {item.title}
               </h1>
 
-              <div className="flex flex-wrap items-center gap-4 text-sm text-zinc-300">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-amber-400">
+              <div className="flex flex-wrap items-center gap-4 text-sm text-zinc-700 dark:text-zinc-300">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-amber-500 dark:text-amber-400">
                   <Star className="w-4 h-4 fill-amber-400" />
                   {Number(item.rating).toFixed(1)} / 10
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-zinc-400" />
+                  <Calendar className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
                   {formatDate(item.releaseDate)} ({item.releaseYear})
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-zinc-400" />
+                  <Clock className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
                   {mediaType === 'series'
                     ? `${item.seasonsCount} Season${item.seasonsCount > 1 ? 's' : ''} • ${item.episodesCount} Episodes`
                     : formatDuration(item.durationMinutes)}
@@ -237,58 +325,84 @@ const DetailsPage = ({ forcedType }) => {
                 {(item.genres || []).map((g) => (
                   <span
                     key={g}
-                    className="px-3 py-1 rounded-full bg-stream-card border border-stream-border text-xs font-medium text-zinc-200"
+                    className="px-3 py-1 rounded-full bg-stream-card border border-stream-border text-xs font-medium text-zinc-700 dark:text-zinc-200"
                   >
                     {g}
                   </span>
                 ))}
               </div>
 
-              <p className="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-3xl">
+              <p className="text-sm sm:text-base text-zinc-700 dark:text-zinc-300 leading-relaxed max-w-3xl">
                 {item.description}
               </p>
 
-              <div className="text-xs sm:text-sm text-zinc-400 space-y-1">
+              <div className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 space-y-1">
                 <p>
-                  <span className="text-zinc-200 font-medium">
+                  <span className="text-zinc-900 dark:text-zinc-200 font-medium">
                     {mediaType === 'series' ? 'Creator:' : 'Director:'}
                   </span>{' '}
                   {item.creator || item.director || 'Streamify Studios'}
                 </p>
                 {item.cast?.length > 0 && (
                   <p>
-                    <span className="text-zinc-200 font-medium">Starring:</span>{' '}
+                    <span className="text-zinc-900 dark:text-zinc-200 font-medium">Starring:</span>{' '}
                     {item.cast.join(', ')}
                   </p>
                 )}
               </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={handleWatchNow}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-stream-accent hover:bg-stream-accentHover text-white font-semibold text-sm transition shadow-lg shadow-red-900/40"
-                >
-                  <Play className="w-4 h-4 fill-white" />
-                  Watch Now (Demo)
-                </button>
+                {hasPlayableFullStream ? (
+                  <button
+                    type="button"
+                    onClick={handleWatchNow}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-stream-accent hover:bg-stream-accentHover text-white font-semibold text-sm transition shadow-lg shadow-red-900/30"
+                  >
+                    <Play className="w-4 h-4 fill-white" />
+                    {hasResumeTimestamp
+                      ? `Resume (${formatPlaybackTime(savedHistory.currentTimeSeconds)})`
+                      : mediaType === 'series'
+                        ? 'Watch Episode'
+                        : 'Watch Full Movie'}
+                  </button>
+                ) : item.trailerUrl ? (
+                  <button
+                    type="button"
+                    onClick={handleOpenTrailer}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-stream-accent hover:bg-stream-accentHover text-white font-semibold text-sm transition shadow-lg shadow-red-900/30"
+                  >
+                    <Video className="w-4 h-4" />
+                    Watch Official Trailer
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleWatchNow}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-stream-card hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-stream-border text-zinc-900 dark:text-white font-semibold text-sm transition"
+                  >
+                    <Play className="w-4 h-4" />
+                    Stream Info
+                  </button>
+                )}
 
-                <button
-                  type="button"
-                  onClick={handleOpenTrailer}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-stream-card hover:bg-zinc-800 border border-stream-border text-white font-medium text-sm transition"
-                >
-                  <Video className="w-4 h-4 text-stream-accent" />
-                  Watch Trailer
-                </button>
+                {hasPlayableFullStream && item.trailerUrl && (
+                  <button
+                    type="button"
+                    onClick={handleOpenTrailer}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-stream-card hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-stream-border text-zinc-900 dark:text-white font-medium text-sm transition"
+                  >
+                    <Video className="w-4 h-4 text-stream-accent" />
+                    Official Trailer
+                  </button>
+                )}
 
                 <button
                   type="button"
                   onClick={handleWatchlistClick}
                   className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl border font-medium text-sm transition ${
                     saved
-                      ? 'bg-stream-accent/15 border-stream-accent text-red-200'
-                      : 'bg-white/10 hover:bg-white/15 border-white/15 text-white'
+                      ? 'bg-stream-accent/15 border-stream-accent text-red-700 dark:text-red-200'
+                      : 'bg-white/80 hover:bg-white dark:bg-white/10 dark:hover:bg-white/15 border-zinc-300 dark:border-white/15 text-zinc-900 dark:text-white'
                   }`}
                 >
                   {saved ? (
@@ -305,9 +419,45 @@ const DetailsPage = ({ forcedType }) => {
                 </button>
 
                 {watchNotice && (
-                  <span className="text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-lg">
+                  <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-3 py-1.5 rounded-lg">
                     {watchNotice}
                   </span>
+                )}
+              </div>
+
+              {/* Legal source & saved progress metadata */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                {item.isPublicDomain && hasPlayableFullStream && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-xs font-medium text-sky-700 dark:text-sky-300">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    {item.sourceAttribution || 'Verified Public Domain / Free Legal Stream'}
+                  </span>
+                )}
+
+                {!hasPlayableFullStream && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900/10 dark:bg-white/10 border border-zinc-300 dark:border-white/10 text-xs text-zinc-700 dark:text-zinc-300">
+                    Trailer Only — Commercial Title
+                  </span>
+                )}
+
+                {savedHistory && savedHistory.progressPercent > 0 && (
+                  <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-stream-card/90 dark:bg-black/50 border border-stream-border text-xs text-zinc-700 dark:text-zinc-200">
+                    <div className="w-24 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700 overflow-hidden">
+                      <div
+                        className="h-full bg-stream-accent"
+                        style={{ width: `${savedHistory.progressPercent}%` }}
+                      />
+                    </div>
+                    <span>
+                      {savedHistory.progressPercent}% watched
+                      {savedHistory.durationSeconds > 0
+                        ? ` • ${formatRemainingTime(
+                            savedHistory.currentTimeSeconds,
+                            savedHistory.durationSeconds
+                          )}`
+                        : ''}
+                    </span>
+                  </div>
                 )}
               </div>
             </div>
@@ -319,15 +469,22 @@ const DetailsPage = ({ forcedType }) => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 space-y-12">
         {/* Trailer Section */}
         <section className="space-y-4">
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-white flex items-center gap-2">
             <Video className="w-5 h-5 text-stream-accent" />
             Official Trailer Preview
           </h2>
           <div className="rounded-2xl overflow-hidden border border-stream-border bg-black aspect-video max-w-4xl">
-            {item.trailerUrl ? (
-              <iframe
+            {isDirectVideoUrl(item.trailerUrl) ? (
+              <Html5VideoPlayer
                 src={item.trailerUrl}
-                title={`${item.title} Trailer`}
+                poster={item.backdropUrl || item.posterUrl}
+                title={`${item.title} Official Trailer`}
+                autoPlay={false}
+              />
+            ) : normalizeYouTubeEmbedUrl(item.trailerUrl) ? (
+              <iframe
+                src={normalizeYouTubeEmbedUrl(item.trailerUrl)}
+                title={`${item.title} Official Trailer`}
                 className="w-full h-full"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
@@ -335,7 +492,7 @@ const DetailsPage = ({ forcedType }) => {
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center text-zinc-400 p-6">
                 <Video className="w-10 h-10 mb-2 text-zinc-500" />
-                <p className="text-sm">Trailer URL not configured for this title.</p>
+                <p className="text-sm">Official trailer not configured for this title.</p>
               </div>
             )}
           </div>
@@ -344,35 +501,60 @@ const DetailsPage = ({ forcedType }) => {
         {/* Series Episodes List */}
         {mediaType === 'series' && item.episodes?.length > 0 && (
           <section className="space-y-4">
-            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+            <h2 className="text-xl font-bold text-zinc-900 dark:text-white flex items-center gap-2">
               <Tv className="w-5 h-5 text-stream-accent" />
               Featured Episodes
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {item.episodes.map((ep, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-xl bg-stream-card border border-stream-border flex items-start justify-between gap-4"
-                >
-                  <div>
-                    <p className="text-xs font-semibold text-stream-accent">
-                      Season {ep.seasonNumber} • Episode {ep.episodeNumber}
-                    </p>
-                    <h3 className="font-semibold text-white mt-0.5">{ep.title}</h3>
-                    {ep.description && (
-                      <p className="text-xs text-zinc-400 mt-1">{ep.description}</p>
-                    )}
+              {item.episodes.map((ep, idx) => {
+                const epPlayable = isDirectVideoUrl(ep.videoUrl);
+                return (
+                  <div
+                    key={idx}
+                    className={`p-4 rounded-xl bg-stream-card border flex items-start justify-between gap-4 transition ${
+                      selectedEpisodeIdx === idx
+                        ? 'border-stream-accent/70'
+                        : 'border-stream-border'
+                    }`}
+                  >
+                    <div>
+                      <p className="text-xs font-semibold text-stream-accent">
+                        Season {ep.seasonNumber} • Episode {ep.episodeNumber}
+                      </p>
+                      <h3 className="font-semibold text-zinc-900 dark:text-white mt-0.5">{ep.title}</h3>
+                      {ep.description && (
+                        <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">{ep.description}</p>
+                      )}
+                    </div>
+                    <div className="flex flex-col items-end gap-2 shrink-0">
+                      <span className="text-xs text-zinc-500 dark:text-zinc-400">{ep.durationMinutes}m</span>
+                      {epPlayable && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedEpisodeIdx(idx);
+                            viewIncrementedRef.current = false;
+                            lastSavedKeyRef.current = '';
+                            setModalMode('watch');
+                            setModalOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stream-accent hover:bg-stream-accentHover text-white text-xs font-semibold transition"
+                        >
+                          <Play className="w-3 h-3 fill-white" />
+                          Play
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <span className="text-xs text-zinc-400 shrink-0">{ep.durationMinutes}m</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}
 
         {/* Reviews Section */}
         <section className="space-y-6">
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-white flex items-center gap-2">
             <MessageSquare className="w-5 h-5 text-stream-accent" />
             Community Reviews ({reviews.length})
           </h2>
@@ -383,26 +565,26 @@ const DetailsPage = ({ forcedType }) => {
               onSubmit={handleSubmitReview}
               className="rounded-2xl bg-stream-card border border-stream-border p-5 space-y-4 self-start"
             >
-              <h3 className="font-semibold text-white">Write a Review</h3>
+              <h3 className="font-semibold text-zinc-900 dark:text-white">Write a Review</h3>
               {!user && (
-                <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5">
+                <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5">
                   Please <Link to="/login" className="underline font-semibold">log in</Link> to post a review.
                 </p>
               )}
               {reviewError && (
-                <p className="text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg p-2.5">
+                <p className="text-xs text-red-700 dark:text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg p-2.5">
                   {reviewError}
                 </p>
               )}
 
               <div>
-                <label className="block text-xs font-medium text-zinc-400 mb-1">
+                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
                   Your Rating (1–10)
                 </label>
                 <select
                   value={rating}
                   onChange={(e) => setRating(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-stream-surface border border-stream-border text-sm text-white"
+                  className="w-full px-3 py-2 rounded-lg bg-stream-surface border border-stream-border text-sm text-zinc-900 dark:text-white"
                 >
                   {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
                     <option key={n} value={n}>
@@ -413,7 +595,7 @@ const DetailsPage = ({ forcedType }) => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-400 mb-1">
+                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
                   Headline (optional)
                 </label>
                 <input
@@ -421,12 +603,12 @@ const DetailsPage = ({ forcedType }) => {
                   value={reviewTitle}
                   onChange={(e) => setReviewTitle(e.target.value)}
                   placeholder="Sum up your thoughts..."
-                  className="w-full px-3 py-2 rounded-lg bg-stream-surface border border-stream-border text-sm text-white focus:outline-none focus:border-stream-accent"
+                  className="w-full px-3 py-2 rounded-lg bg-stream-surface border border-stream-border text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-stream-accent"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-400 mb-1">
+                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
                   Review
                 </label>
                 <textarea
@@ -435,7 +617,7 @@ const DetailsPage = ({ forcedType }) => {
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   placeholder="Share what you liked or disliked..."
-                  className="w-full px-3 py-2 rounded-lg bg-stream-surface border border-stream-border text-sm text-white focus:outline-none focus:border-stream-accent"
+                  className="w-full px-3 py-2 rounded-lg bg-stream-surface border border-stream-border text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-stream-accent"
                 />
               </div>
 
@@ -452,7 +634,7 @@ const DetailsPage = ({ forcedType }) => {
             {/* Reviews List */}
             <div className="lg:col-span-2 space-y-4">
               {reviews.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-stream-border bg-stream-surface/50 p-8 text-center text-sm text-zinc-400">
+                <div className="rounded-2xl border border-dashed border-stream-border bg-stream-surface/50 p-8 text-center text-sm text-zinc-600 dark:text-zinc-400">
                   No reviews yet. Be the first viewer to rate {item.title}!
                 </div>
               ) : (
@@ -463,19 +645,19 @@ const DetailsPage = ({ forcedType }) => {
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
-                        <span className="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-xs font-bold text-white">
+                        <span className="w-8 h-8 rounded-full bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center text-xs font-bold text-zinc-900 dark:text-white">
                           {(rev.user?.name || 'U')[0].toUpperCase()}
                         </span>
                         <div>
-                          <p className="text-sm font-semibold text-white">
+                          <p className="text-sm font-semibold text-zinc-900 dark:text-white">
                             {rev.user?.name || 'Streamify Viewer'}
                           </p>
-                          <p className="text-[11px] text-zinc-400">{formatDate(rev.createdAt)}</p>
+                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{formatDate(rev.createdAt)}</p>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-400 text-xs font-semibold">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-semibold">
                           <Star className="w-3.5 h-3.5 fill-amber-400" />
                           {rev.rating}/10
                         </span>
@@ -483,7 +665,7 @@ const DetailsPage = ({ forcedType }) => {
                           <button
                             type="button"
                             onClick={() => handleDeleteReview(rev._id)}
-                            className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition"
+                            className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-500/10 transition"
                             title="Delete Review"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -492,8 +674,8 @@ const DetailsPage = ({ forcedType }) => {
                       </div>
                     </div>
 
-                    {rev.title && <h4 className="font-semibold text-sm text-zinc-100">{rev.title}</h4>}
-                    <p className="text-sm text-zinc-300 leading-relaxed">{rev.comment}</p>
+                    {rev.title && <h4 className="font-semibold text-sm text-zinc-900 dark:text-zinc-100">{rev.title}</h4>}
+                    <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">{rev.comment}</p>
                   </div>
                 ))
               )}
@@ -504,7 +686,7 @@ const DetailsPage = ({ forcedType }) => {
         {/* Related Recommendations */}
         {related.length > 0 && (
           <section className="space-y-4">
-            <h2 className="text-xl font-bold text-white">More Like This</h2>
+            <h2 className="text-xl font-bold text-zinc-900 dark:text-white">More Like This</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
               {related.slice(0, 5).map((rel) => (
                 <MediaCard key={rel._id} item={rel} mediaType={mediaType} />
@@ -517,9 +699,18 @@ const DetailsPage = ({ forcedType }) => {
       <VideoModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
+        onSwitchMode={(nextMode) => setModalMode(nextMode)}
         title={item.title}
+        posterUrl={item.backdropUrl || item.posterUrl}
+        videoUrl={activeVideoUrl}
         trailerUrl={item.trailerUrl}
         mode={modalMode}
+        isPublicDomain={Boolean(item.isPublicDomain)}
+        sourceAttribution={item.sourceAttribution || ''}
+        episodeLabel={mediaType === 'series' ? activeEpisodeLabel : ''}
+        initialTimeSeconds={savedHistory?.currentTimeSeconds || 0}
+        onPlaybackStart={handlePlaybackStart}
+        onProgressSave={handleProgressSave}
       />
     </div>
   );

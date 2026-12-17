@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import BackgroundWatermark from './components/BackgroundWatermark';
@@ -19,8 +20,9 @@ import AdminDashboardPage from './pages/AdminDashboardPage';
 
 const App = () => (
   <BrowserRouter>
-    <AuthProvider>
-      <div className="min-h-screen flex flex-col bg-stream-bg text-zinc-100 relative overflow-x-hidden">
+    <ThemeProvider>
+      <AuthProvider>
+        <div className="min-h-screen flex flex-col bg-stream-bg text-zinc-900 dark:text-zinc-100 relative overflow-x-hidden transition-colors duration-200">
         <BackgroundWatermark />
         <Navbar />
         <main className="flex-1 relative z-10">
@@ -73,8 +75,9 @@ const App = () => (
           </Routes>
         </main>
         <Footer />
-      </div>
-    </AuthProvider>
+        </div>
+      </AuthProvider>
+    </ThemeProvider>
   </BrowserRouter>
 );
 

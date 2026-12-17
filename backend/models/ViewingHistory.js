@@ -30,9 +30,19 @@ const viewingHistorySchema = new mongoose.Schema(
     },
     progressPercent: {
       type: Number,
-      default: 35,
+      default: 0,
       min: 0,
       max: 100,
+    },
+    currentTimeSeconds: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    durationSeconds: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
     lastEpisode: {
       type: String,

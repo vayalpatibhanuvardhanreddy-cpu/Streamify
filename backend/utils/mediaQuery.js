@@ -3,7 +3,12 @@ const buildMediaFilter = (query) => {
 
   if (query.search && query.search.trim()) {
     const regex = new RegExp(query.search.trim(), 'i');
-    filter.$or = [{ title: regex }, { description: regex }, { genres: regex }];
+    filter.$or = [
+      { title: regex },
+      { description: regex },
+      { genres: regex },
+      { language: regex },
+    ];
   }
 
   if (query.genre && query.genre !== 'all') {
@@ -27,6 +32,10 @@ const buildMediaFilter = (query) => {
 
   if (query.featured === 'true') {
     filter.isFeatured = true;
+  }
+
+  if (query.publicDomain === 'true') {
+    filter.isPublicDomain = true;
   }
 
   return filter;

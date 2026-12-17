@@ -9,18 +9,22 @@ import {
   Home,
   LogOut,
   Menu,
+  Moon,
   Search,
   ShieldCheck,
+  Sun,
   Tv,
   User,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { notificationService } from '../services/streamifyService';
 import { getAvatarGradient } from '../utils/formatters';
 
 const Navbar = () => {
   const { user, activeProfile, logout, watchlist } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -75,19 +79,21 @@ const Navbar = () => {
 
   const navLinkClass = ({ isActive }) =>
     `inline-flex items-center gap-1.5 text-sm font-medium transition-colors px-2 py-1 rounded-md ${
-      isActive ? 'text-white bg-white/10' : 'text-zinc-300 hover:text-white'
+      isActive
+        ? 'text-zinc-900 dark:text-white bg-zinc-900/10 dark:bg-white/10'
+        : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white'
     }`;
 
   return (
-    <header className="sticky top-0 z-40 bg-stream-bg/85 backdrop-blur-xl border-b border-stream-border">
+    <header className="sticky top-0 z-40 bg-stream-bg/85 backdrop-blur-xl border-b border-stream-border transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         {/* Brand + Main Links */}
         <div className="flex items-center gap-6">
           <Link to="/" className="flex items-center gap-2 shrink-0">
-            <span className="w-8 h-8 rounded-lg bg-stream-accent flex items-center justify-center shadow-lg shadow-red-900/40">
+            <span className="w-8 h-8 rounded-lg bg-stream-accent flex items-center justify-center shadow-lg shadow-red-900/30">
               <Film className="w-4 h-4 text-white" />
             </span>
-            <span className="text-xl font-extrabold tracking-tight text-white">
+            <span className="text-xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
               STREAM<span className="text-stream-accent">IFY</span>
             </span>
           </Link>
@@ -144,9 +150,20 @@ const Navbar = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search movies..."
-              className="w-48 lg:w-60 pl-9 pr-3 py-1.5 text-sm rounded-full bg-stream-card border border-stream-border text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-stream-accent transition"
+              className="w-48 lg:w-60 pl-9 pr-3 py-1.5 text-sm rounded-full bg-stream-card border border-stream-border text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-stream-accent transition"
             />
           </form>
+
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="p-2 rounded-full bg-stream-card border border-stream-border text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:border-zinc-400 dark:hover:border-zinc-500 transition"
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
+          </button>
 
           {user ? (
             <div className="flex items-center gap-2">
@@ -155,7 +172,7 @@ const Navbar = () => {
                 <button
                   type="button"
                   onClick={() => setNotifOpen((prev) => !prev)}
-                  className="relative p-2 rounded-full bg-stream-card border border-stream-border text-zinc-300 hover:text-white transition"
+                  className="relative p-2 rounded-full bg-stream-card border border-stream-border text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition"
                   aria-label="Notifications"
                 >
                   <Bell className="w-4 h-4" />
@@ -169,19 +186,19 @@ const Navbar = () => {
                 {notifOpen && (
                   <div className="absolute right-0 mt-2 w-80 rounded-xl bg-stream-card border border-stream-border shadow-2xl p-3 z-50">
                     <div className="flex items-center justify-between pb-2 mb-2 border-b border-stream-border">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                         Notifications
                       </span>
                       <button
                         type="button"
                         onClick={() => setNotifOpen(false)}
-                        className="text-zinc-400 hover:text-white"
+                        className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
                       >
                         <X className="w-4 h-4" />
                       </button>
                     </div>
                     {notifications.length === 0 ? (
-                      <p className="text-xs text-zinc-400 py-4 text-center">No notifications yet.</p>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 py-4 text-center">No notifications yet.</p>
                     ) : (
                       <div className="max-h-64 overflow-y-auto space-y-2">
                         {notifications.map((n) => (
@@ -190,12 +207,12 @@ const Navbar = () => {
                             onClick={() => !n.isRead && handleMarkRead(n._id)}
                             className={`p-2.5 rounded-lg border text-xs cursor-pointer transition ${
                               n.isRead
-                                ? 'bg-zinc-900/40 border-transparent text-zinc-400'
-                                : 'bg-zinc-800/70 border-stream-accent/30 text-zinc-100'
+                                ? 'bg-zinc-100 dark:bg-zinc-900/40 border-transparent text-zinc-500 dark:text-zinc-400'
+                                : 'bg-zinc-100 dark:bg-zinc-800/70 border-stream-accent/30 text-zinc-900 dark:text-zinc-100'
                             }`}
                           >
                             <p className="font-semibold">{n.title}</p>
-                            <p className="mt-0.5 text-zinc-400">{n.message}</p>
+                            <p className="mt-0.5 text-zinc-600 dark:text-zinc-400">{n.message}</p>
                           </div>
                         ))}
                       </div>
@@ -207,7 +224,7 @@ const Navbar = () => {
               {/* Active Profile / Profile Page Link */}
               <Link
                 to="/profile"
-                className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-stream-card border border-stream-border hover:border-zinc-500 transition"
+                className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-stream-card border border-stream-border hover:border-zinc-400 dark:hover:border-zinc-500 transition"
               >
                 <span
                   className={`w-6 h-6 rounded-full bg-gradient-to-br ${getAvatarGradient(
@@ -216,7 +233,7 @@ const Navbar = () => {
                 >
                   {(activeProfile?.name || user.name || 'U')[0].toUpperCase()}
                 </span>
-                <span className="hidden sm:inline text-xs font-medium text-zinc-200 max-w-[90px] truncate">
+                <span className="hidden sm:inline text-xs font-medium text-zinc-800 dark:text-zinc-200 max-w-[90px] truncate">
                   {activeProfile?.name || user.name}
                 </span>
               </Link>
@@ -228,7 +245,7 @@ const Navbar = () => {
                   navigate('/');
                 }}
                 title="Sign out"
-                className="hidden sm:inline-flex p-2 rounded-full bg-stream-card border border-stream-border text-zinc-400 hover:text-white hover:border-red-500/50 transition"
+                className="hidden sm:inline-flex p-2 rounded-full bg-stream-card border border-stream-border text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:border-red-500/50 transition"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -237,7 +254,7 @@ const Navbar = () => {
             <div className="hidden sm:flex items-center gap-2">
               <Link
                 to="/login"
-                className="px-4 py-1.5 rounded-lg text-sm font-medium text-zinc-200 hover:text-white hover:bg-zinc-800 transition"
+                className="px-4 py-1.5 rounded-lg text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition"
               >
                 Log In
               </Link>
@@ -254,7 +271,7 @@ const Navbar = () => {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="lg:hidden p-2 rounded-lg bg-stream-card border border-stream-border text-zinc-200"
+            className="lg:hidden p-2 rounded-lg bg-stream-card border border-stream-border text-zinc-700 dark:text-zinc-200"
             aria-label="Toggle Menu"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -272,7 +289,7 @@ const Navbar = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search movies..."
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg bg-stream-card border border-stream-border text-zinc-100 focus:outline-none focus:border-stream-accent"
+              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg bg-stream-card border border-stream-border text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-stream-accent"
             />
           </form>
 

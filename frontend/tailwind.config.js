@@ -1,13 +1,14 @@
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
         stream: {
-          bg: '#09090b',
-          surface: '#111115',
-          card: '#18181f',
-          border: '#272732',
+          bg: 'rgb(var(--stream-bg) / <alpha-value>)',
+          surface: 'rgb(var(--stream-surface) / <alpha-value>)',
+          card: 'rgb(var(--stream-card) / <alpha-value>)',
+          border: 'rgb(var(--stream-border) / <alpha-value>)',
           accent: '#e50914',
           accentHover: '#f40612',
           gold: '#f59e0b',

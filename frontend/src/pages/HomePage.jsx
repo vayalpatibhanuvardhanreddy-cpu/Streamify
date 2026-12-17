@@ -21,7 +21,7 @@ import MediaCard from '../components/MediaCard';
 import MediaImage from '../components/MediaImage';
 import VideoModal from '../components/VideoModal';
 import { CardGridSkeleton, ErrorBanner } from '../components/StateFeedback';
-import { formatDuration } from '../utils/formatters';
+import { formatDuration, formatRemainingTime } from '../utils/formatters';
 
 const QUICK_GENRES = ['Sci-Fi', 'Action', 'Drama', 'Thriller', 'Adventure', 'Animation', 'Comedy'];
 
@@ -31,12 +31,12 @@ const SectionRow = ({ title, icon: Icon, viewAllTo, children }) => (
       <div className="flex items-center gap-2.5">
         <span className="w-1 h-5 rounded-full bg-stream-accent" />
         {Icon && <Icon className="w-5 h-5 text-stream-accent" />}
-        <h2 className="text-lg sm:text-2xl font-bold text-white tracking-tight">{title}</h2>
+        <h2 className="text-lg sm:text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">{title}</h2>
       </div>
       {viewAllTo && (
         <Link
           to={viewAllTo}
-          className="inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-zinc-400 hover:text-white transition group"
+          className="inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition group"
         >
           View All <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
         </Link>
@@ -83,7 +83,7 @@ const HomePage = () => {
       return;
     }
     historyService
-      .getAll()
+      .getAll({ inProgress: true })
       .then((res) => setHistory(res.data || []))
       .catch(() => setHistory([]));
   }, [user]);
@@ -140,7 +140,7 @@ const HomePage = () => {
     <div className="pb-12 animate-fade-in-up">
       {/* Hero Banner */}
       {loading && !featuredMovie ? (
-        <section className="min-h-[460px] lg:min-h-[540px] bg-zinc-900/60 border-b border-stream-border animate-pulse" />
+        <section className="min-h-[460px] lg:min-h-[540px] bg-zinc-200 dark:bg-zinc-900/60 border-b border-stream-border animate-pulse" />
       ) : featuredMovie ? (
         <section className="relative min-h-[480px] sm:min-h-[540px] lg:min-h-[600px] flex items-end overflow-hidden border-b border-stream-border">
           <MediaImage
@@ -149,22 +149,22 @@ const HomePage = () => {
             fallbackTitle={featuredMovie.title}
             className="absolute inset-0 w-full h-full object-cover scale-[1.02]"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-stream-bg via-stream-bg/85 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-stream-bg via-stream-bg/35 to-black/50" />
+          <div className="absolute inset-0 bg-gradient-to-r from-stream-bg via-stream-bg/90 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-stream-bg via-stream-bg/40 to-black/25 dark:to-black/50" />
 
           <div className="relative max-w-7xl mx-auto w-full px-4 sm:px-6 py-12 lg:py-16">
             <div className="max-w-2xl space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-stream-accent/20 backdrop-blur-md border border-stream-accent/40 text-xs font-semibold text-red-300">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-stream-accent/15 dark:bg-stream-accent/20 backdrop-blur-md border border-stream-accent/40 text-xs font-semibold text-red-700 dark:text-red-300">
                 <Sparkles className="w-3.5 h-3.5 text-stream-accent" />
                 Featured Premiere
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.1]">
+              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-zinc-900 dark:text-white tracking-tight leading-[1.1]">
                 {featuredMovie.title}
               </h1>
 
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs sm:text-sm text-zinc-300">
-                <span className="inline-flex items-center gap-1 font-semibold text-amber-400">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs sm:text-sm text-zinc-700 dark:text-zinc-300">
+                <span className="inline-flex items-center gap-1 font-semibold text-amber-500 dark:text-amber-400">
                   <Star className="w-4 h-4 fill-amber-400" />
                   {Number(featuredMovie.rating).toFixed(1)}
                 </span>
@@ -173,22 +173,22 @@ const HomePage = () => {
                 <span>•</span>
                 <span>{formatDuration(featuredMovie.durationMinutes)}</span>
                 <span>•</span>
-                <span className="px-2 py-0.5 rounded bg-white/10 text-xs font-medium border border-white/10">
+                <span className="px-2 py-0.5 rounded bg-zinc-900/10 dark:bg-white/10 text-xs font-medium border border-zinc-900/10 dark:border-white/10">
                   {featuredMovie.maturityRating || 'PG-13'}
                 </span>
-                <span className="hidden sm:inline text-zinc-400">
+                <span className="hidden sm:inline text-zinc-600 dark:text-zinc-400">
                   {(featuredMovie.genres || []).join(' • ')}
                 </span>
               </div>
 
-              <p className="text-sm sm:text-base text-zinc-300 line-clamp-3 leading-relaxed">
+              <p className="text-sm sm:text-base text-zinc-700 dark:text-zinc-300 line-clamp-3 leading-relaxed">
                 {featuredMovie.description}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link
                   to={`/details/movie/${featuredMovie._id}`}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-stream-accent hover:bg-stream-accentHover text-white font-semibold text-sm transition-all shadow-lg shadow-red-900/40 hover:scale-[1.02]"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-stream-accent hover:bg-stream-accentHover text-white font-semibold text-sm transition-all shadow-lg shadow-red-900/30 hover:scale-[1.02]"
                 >
                   <Play className="w-4 h-4 fill-white" />
                   Watch & Details
@@ -198,7 +198,7 @@ const HomePage = () => {
                   <button
                     type="button"
                     onClick={() => setTrailerOpen(true)}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-black/50 hover:bg-black/70 backdrop-blur-md border border-white/15 text-white font-medium text-sm transition"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/85 hover:bg-white dark:bg-black/50 dark:hover:bg-black/70 backdrop-blur-md border border-zinc-300 dark:border-white/15 text-zinc-900 dark:text-white font-medium text-sm transition"
                   >
                     <Video className="w-4 h-4 text-stream-accent" />
                     Trailer
@@ -209,7 +209,7 @@ const HomePage = () => {
                   <button
                     type="button"
                     onClick={handleHeroWatchlist}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white font-medium text-sm transition"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/85 hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 backdrop-blur-md border border-zinc-300 dark:border-white/15 text-zinc-900 dark:text-white font-medium text-sm transition"
                   >
                     {heroSaved ? (
                       <>
@@ -226,7 +226,7 @@ const HomePage = () => {
                 ) : (
                   <Link
                     to={`/details/movie/${featuredMovie._id}`}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white font-medium text-sm transition"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/85 hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 backdrop-blur-md border border-zinc-300 dark:border-white/15 text-zinc-900 dark:text-white font-medium text-sm transition"
                   >
                     <Info className="w-4 h-4" />
                     More Info
@@ -239,16 +239,16 @@ const HomePage = () => {
       ) : null}
 
       {/* Quick Genre Discovery Strip */}
-      <div className="border-b border-stream-border bg-stream-surface/60 backdrop-blur-sm">
+      <div className="border-b border-stream-border bg-stream-surface/80 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-2 overflow-x-auto hide-scrollbar">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mr-1 shrink-0">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mr-1 shrink-0">
             Browse Genres:
           </span>
           {QUICK_GENRES.map((genre) => (
             <Link
               key={genre}
               to={`/movies?genre=${encodeURIComponent(genre)}`}
-              className="px-3.5 py-1.5 rounded-full bg-stream-card/90 border border-stream-border hover:border-stream-accent/70 hover:text-white text-xs font-medium text-zinc-300 whitespace-nowrap transition"
+              className="px-3.5 py-1.5 rounded-full bg-stream-card border border-stream-border hover:border-stream-accent/70 hover:text-stream-accent dark:hover:text-white text-xs font-medium text-zinc-700 dark:text-zinc-300 whitespace-nowrap transition"
             >
               {genre}
             </Link>
@@ -260,19 +260,25 @@ const HomePage = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 space-y-12">
         {error && <ErrorBanner message={error} onRetry={fetchHomeData} />}
 
-        {/* Continue Watching (logged-in users with history) */}
+        {/* Continue Watching (logged-in users with in-progress history) */}
         {user && history.length > 0 && (
           <SectionRow title="Continue Watching" icon={Clock} viewAllTo="/history">
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
               {history.slice(0, 5).map((entry) => {
                 const media = entry.mediaType === 'series' ? entry.series : entry.movie;
                 if (!media) return null;
+                const remaining = formatRemainingTime(
+                  entry.currentTimeSeconds,
+                  entry.durationSeconds
+                );
                 return (
                   <MediaCard
                     key={entry._id}
                     item={media}
                     mediaType={entry.mediaType}
                     progressPercent={entry.progressPercent}
+                    remainingLabel={remaining}
+                    to={`/details/${entry.mediaType}/${media._id}?autoplay=watch`}
                   />
                 );
               })}

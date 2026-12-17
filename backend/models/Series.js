@@ -23,6 +23,11 @@ const episodeSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    videoUrl: {
+      type: String,
+      default: '',
+      trim: true,
+    },
   },
   { _id: false }
 );
@@ -101,6 +106,16 @@ const seriesSchema = new mongoose.Schema(
     trailerUrl: {
       type: String,
       default: '',
+      trim: true,
+    },
+    isPublicDomain: {
+      type: Boolean,
+      default: false,
+    },
+    sourceAttribution: {
+      type: String,
+      default: '',
+      trim: true,
     },
     episodes: {
       type: [episodeSchema],

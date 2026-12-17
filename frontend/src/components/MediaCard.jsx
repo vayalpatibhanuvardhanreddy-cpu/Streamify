@@ -4,7 +4,13 @@ import { Bookmark, BookmarkCheck, Play, Star, Tv, Film } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import MediaImage from './MediaImage';
 
-const MediaCard = ({ item, mediaType = 'movie', progressPercent = null }) => {
+const MediaCard = ({
+  item,
+  mediaType = 'movie',
+  progressPercent = null,
+  remainingLabel = '',
+  to = null,
+}) => {
   const navigate = useNavigate();
   const { user, isInWatchlist, toggleWatchlist } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -12,7 +18,7 @@ const MediaCard = ({ item, mediaType = 'movie', progressPercent = null }) => {
   if (!item) return null;
 
   const saved = isInWatchlist(item._id);
-  const detailPath = `/details/${mediaType}/${item._id}`;
+  const detailPath = to || `/details/${mediaType}/${item._id}`;
 
   const handleWatchlist = async (e) => {
     e.preventDefault();
@@ -34,9 +40,9 @@ const MediaCard = ({ item, mediaType = 'movie', progressPercent = null }) => {
   return (
     <Link
       to={detailPath}
-      className="group relative flex flex-col rounded-xl overflow-hidden bg-stream-card/90 backdrop-blur-sm border border-stream-border hover:border-zinc-500/80 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_18px_40px_-15px_rgba(229,9,20,0.28)]"
+      className="group relative flex flex-col rounded-xl overflow-hidden bg-stream-card/95 backdrop-blur-sm border border-stream-border hover:border-zinc-400 dark:hover:border-zinc-500/80 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_18px_40px_-15px_rgba(229,9,20,0.28)] shadow-sm dark:shadow-none"
     >
-      <div className="relative aspect-[2/3] overflow-hidden bg-zinc-900">
+      <div className="relative aspect-[2/3] overflow-hidden bg-zinc-200 dark:bg-zinc-900">
         <MediaImage
           src={item.posterUrl}
           alt={item.title}
@@ -81,10 +87,10 @@ const MediaCard = ({ item, mediaType = 'movie', progressPercent = null }) => {
         </button>
 
         {typeof progressPercent === 'number' && (
-          <div className="absolute bottom-0 left-0 right-0 h-1 bg-zinc-800">
+          <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-zinc-800/90">
             <div
-              className="h-full bg-stream-accent"
-              style={{ width: `${Math.min(100, Math.max(5, progressPercent))}%` }}
+              className="h-full bg-stream-accent transition-all"
+              style={{ width: `${Math.min(100, Math.max(1, progressPercent))}%` }}
             />
           </div>
         )}
@@ -92,11 +98,13 @@ const MediaCard = ({ item, mediaType = 'movie', progressPercent = null }) => {
 
       <div className="p-3.5 flex flex-col gap-1 flex-1 justify-between">
         <div>
-          <h3 className="font-semibold text-sm text-zinc-100 line-clamp-1 group-hover:text-white">
+          <h3 className="font-semibold text-sm text-zinc-900 dark:text-zinc-100 line-clamp-1 group-hover:text-stream-accent dark:group-hover:text-white transition-colors">
             {item.title}
           </h3>
-          <p className="text-xs text-zinc-400 mt-0.5 line-clamp-1">
-            {item.releaseYear} • {(item.genres || []).slice(0, 2).join(', ')}
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 line-clamp-1">
+            {typeof progressPercent === 'number' && remainingLabel
+              ? `${progressPercent}% • ${remainingLabel}`
+              : `${item.releaseYear} • ${(item.genres || []).slice(0, 2).join(', ')}`}
           </p>
         </div>
       </div>
